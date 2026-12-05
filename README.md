@@ -2,7 +2,7 @@
 
 I started this out of curiosity. I want to see which model and effort level gives me the best balance of intelligence, speed, and cost, and how that changes over time.
 
-I use the Artificial Analysis leaderboard for benchmark data and OpenRouter for provider prices. I keep my dated snapshots and generated rankings locally. [Artificial Analysis leaderboard](https://artificialanalysis.ai/leaderboards/models?reasoning=reasoning) · [OpenRouter model catalog](https://openrouter.ai/api/v1/models)
+I track benchmark results from Artificial Analysis, OpenRouter, and Vals AI. I also track OpenRouter provider prices as a separate series. I keep dated snapshots and generated rankings locally. [Benchmark source plan](docs/plans/benchmark-source-collection.md) · [OpenRouter model catalog](https://openrouter.ai/api/v1/models)
 
 ## Methodology
 
@@ -27,3 +27,41 @@ Run these from the repo root with Python 3.10 or newer. The scripts use the stan
 The importer also accepts a saved Artificial Analysis v2 models JSON file with `--output`. Use `--captured-at` when the export omits its date. The ranker and viewer accept `--input` for custom filenames.
 
 OpenRouter snapshots go in `data/snapshots/openrouter/`. Repeat `--model ID` to choose models or routes, and use a new `--output` path for another capture on the same date. For comparisons, replace the example dates with two dates you've captured and use `--source` to focus on one data source.
+
+## Benchmark collection
+
+I keep raw captures, provenance, and normalized observations under `results/collections/`. Each benchmark gets its own ranking, with comparable timing and cost definitions within each group. OpenRouter reports model generation time, Artificial Analysis estimates Intelligence Index task time, and Vals shows test duration. I use raw quality, cost, and time to compare successive captures. [OpenRouter export schema](https://openrouter.ai/api/v1/datasets/exports/README.md) · [Artificial Analysis methodology](https://artificialanalysis.ai/methodology) · [Vals methodology](https://www.vals.ai/methodology)
+
+| What I want to do | Command |
+| --- | --- |
+| Capture OpenRouter benchmark results | `python3 scripts/snapshot_openrouter_benchmarks.py` |
+| Capture OpenRouter search benchmark lanes | `python3 scripts/snapshot_openrouter_benchmarks.py --dataset search-benchmark-lanes` |
+| Check my Artificial Analysis API access | `python3 scripts/snapshot_artificial_analysis.py --check pro` |
+| Capture Artificial Analysis models | `python3 scripts/snapshot_artificial_analysis.py --tier pro` |
+| Rank the latest OpenRouter benchmark capture | `python3 scripts/rank_collection.py rank --latest openrouter/benchmark-leaderboard --top 10` |
+
+Artificial Analysis live collection uses my account's `AA_API_KEY` environment variable. The free tier can supply intelligence and cost. For a three-metric ranking I use task time from the full endpoint or a matching authorized export. I keep the API data local and follow the provider's attribution and raw data deletion terms. [Artificial Analysis API docs](https://artificialanalysis.ai/data-api/docs) · [Data Platform Terms](https://artificialanalysiscdn.com/legal/ProDataPlatformTerms.pdf)
+
+Use `free` in both Artificial Analysis commands to select the free endpoint. Use `--import-export path/to/export.csv --captured-at <ISO-timestamp>` to import an authorized local CSV as its own capture.
+
+For Vals I enter selected rows in a local CSV or use an authorized export. I record the Index version, board date, and view with the import. If browser capture becomes practical and Vals permits it, I can revisit the Firefox option. [Vals Index](https://www.vals.ai/benchmarks/vals_index)
+
+For example, a manually entered CSV with `Model,Accuracy,Cost / Test,Tokens / Test,Duration / Test` can be imported like this. I keep the `%` suffix under `Accuracy` or use `accuracy_pct` for bare percentage values. I replace the version and timestamps with those from my capture.
+
+```sh
+python3 scripts/import_vals.py path/to/vals.csv --view overall \
+  --source-url https://www.vals.ai/benchmarks/vals_index \
+  --index-version 2.2 --board-updated 2026-12-03 \
+  --captured-at 2026-12-05T09:50:35Z --capture-method manual
+```
+
+To compare two captures from the same dataset, I pass the two capture directories and choose a private output file.
+
+```sh
+python3 scripts/rank_collection.py compare "$older_capture" "$newer_capture" \
+  --output results/collections/comparisons/model-changes.csv
+```
+
+I run the OpenRouter leaderboard collector daily from the collection checkout. The published snapshot date controls which capture is current, so importing an earlier date leaves the latest view on the newer snapshot. A repeated manifest keeps the existing capture in place.
+
+The live collectors need a Python installation with trusted CA certificates. On macOS I can use `SSL_CERT_FILE=/etc/ssl/cert.pem` if my Python installation lacks a CA bundle. I run the offline collector tests with `python3 -m unittest discover -s tests`.
