@@ -75,6 +75,7 @@ The Vals Index leaderboard shows accuracy, cost per test, and duration per test.
 - [x] Build the local importer and add dataset IDs and timing labels for each view.
 - [x] Run the parsing fixtures for displayed units, duration precision, and blank values.
 - [x] Verify a dated import against the source accuracy, cost, and duration values.
+- [x] Import the full Vals Index overall leaderboard and verify the saved capture.
 
 Optional Firefox follow-up
 
@@ -106,7 +107,11 @@ Optional Firefox follow-up
 - [x] Run each available collection path again and verify that a failed refresh leaves its last complete snapshot available.
 - [x] Set up scheduled OpenRouter refreshes once repeat runs are stable. Use the same pattern for Artificial Analysis if API access is available and refresh Vals when its board changes.
 
-The OpenRouter leaderboard job runs daily and passed its first run. Artificial Analysis live verification and scheduling need a local API key. Vals remains on manual capture.
+### December 5, 2026 checkpoint
+
+I verified the saved Artificial Analysis reasoning snapshot, reran the dated OpenRouter leaderboard capture, and imported the full Vals Index overall leaderboard from a manually prepared CSV. The archived files passed checksum verification. The daily OpenRouter job is active.
+
+For the next live Artificial Analysis capture, I need a local API key. I can use the saved export in the meantime. I’ll refresh Vals from a new local CSV when its leaderboard changes.
 
 Before sharing code or docs
 
