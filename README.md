@@ -39,6 +39,8 @@ I keep raw captures, provenance, and normalized observations under `results/coll
 | Check my Artificial Analysis API access | `python3 scripts/snapshot_artificial_analysis.py --check pro` |
 | Capture Artificial Analysis models | `python3 scripts/snapshot_artificial_analysis.py --tier pro` |
 | Rank the latest OpenRouter benchmark capture | `python3 scripts/rank_collection.py rank --latest openrouter/benchmark-leaderboard --top 10` |
+| Rank the latest OpenRouter search benchmark lanes | `python3 scripts/rank_collection.py rank --latest openrouter/search-benchmark-lanes --top 5` |
+| Rank the latest full Vals Index capture | `python3 scripts/rank_collection.py rank --latest vals-ai/vals-index-overall --top 10` |
 
 Artificial Analysis live collection uses my account's `AA_API_KEY` environment variable. The free tier can supply intelligence and cost. For a three-metric ranking I use task time from the full endpoint or a matching authorized export. I keep the API data local and follow the provider's attribution and raw data deletion terms. [Artificial Analysis API docs](https://artificialanalysis.ai/data-api/docs) · [Data Platform Terms](https://artificialanalysiscdn.com/legal/ProDataPlatformTerms.pdf)
 
@@ -65,3 +67,20 @@ python3 scripts/rank_collection.py compare "$older_capture" "$newer_capture" \
 I run the OpenRouter leaderboard collector daily from the collection checkout. The published snapshot date controls which capture is current, so importing an earlier date leaves the latest view on the newer snapshot. A repeated manifest keeps the existing capture in place.
 
 The live collectors need a Python installation with trusted CA certificates. On macOS I can use `SSL_CERT_FILE=/etc/ssl/cert.pem` if my Python installation lacks a CA bundle. I run the offline collector tests with `python3 -m unittest discover -s tests`.
+
+I use `scripts/score_roles.py` to shortlist benchmark evidence and score exact configurations against frozen references. `scripts/score_pilot.py` evaluates paired ticket runs from a local attempt log. [Scoring workflow](docs/plans/multi-source-scoring.md#run-the-scoring-workflow)
+
+### Min-max canvas
+
+`scripts/build_minmax_canvas.py` builds one HTML page with frontier, budget, and role picks. The layout is in `templates/minmax-canvas.html`. Role tests, weights, and the quality gate are in `templates/minmax-roles.json`.
+
+```sh
+python3 scripts/build_minmax_canvas.py --new-notes results/YYYY-MM-DD/canvas-notes.json
+python3 scripts/build_minmax_canvas.py \
+  --tiers results/YYYY-MM-DD \
+  --models results/collections/artificial-analysis/html-snapshot/YYYY-MM-DD-models-raw.csv \
+  --notes results/YYYY-MM-DD/canvas-notes.json \
+  --output .agents/canvas/canvas.html
+```
+
+The tiers directory needs `frontier.csv` and `budget.csv`. Fill in every note before the second command. The build stops on a missing note or an output that is not Git-ignored.
