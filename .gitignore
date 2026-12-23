@@ -2,3 +2,4 @@
 /data/snapshots/
 /data/rankings/
 /results/
+__pycache__/
