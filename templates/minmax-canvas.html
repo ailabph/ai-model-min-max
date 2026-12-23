@@ -1,0 +1,123 @@
+<!doctype html>
+<!-- Layout only. scripts/build_minmax_canvas.py fills the data block with JSON. Keep data and picks out of this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Min-max model picks</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f1e9;--card:#fffefa;--ink:#222b28;--dim:#4a5c55;--line:#c5d3c9;--accent:#245e52;--tint:#e9f4ed;--warn:#f6ebdc}
+@media(prefers-color-scheme:dark){:root{--bg:#18211f;--card:#202d29;--ink:#f2f6f1;--dim:#c4d3ca;--line:#4c655b;--accent:#a7dcc7;--tint:#253e34;--warn:#3e3223}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{width:min(1000px,100%);margin:auto;padding:24px 16px 56px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.15;letter-spacing:-.02em;margin:0 0 6px}h2{font-size:20px;margin:30px 0 4px}p{margin:0 0 10px}.dim{color:var(--dim);font-size:14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 0}button{min-height:44px;padding:0 14px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer}button[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.box{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:10px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 12px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}thead th{border-top:0;font-size:13px;color:var(--dim);padding:0}th.p{padding:9px 12px}thead button{all:unset;box-sizing:border-box;width:100%;padding:11px 12px;cursor:pointer;color:var(--dim)}thead button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}thead [aria-sort] button{color:var(--ink)}td.m,th.m{text-align:left;white-space:normal;min-width:170px}td.m small{display:block;color:var(--dim)}tr.top td{background:var(--tint)}td.b{font-weight:700}
+.result{margin:14px 0 0;padding:12px 16px;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:9px;background:var(--tint)}.result p{margin:3px 0 0}h3{font-size:16px;margin:14px 0 4px}.txt ul,.txt ol{margin:12px 0;padding-left:22px}.txt li{margin:7px 0;max-width:78ch}td.m small{font-weight:400}summary{cursor:pointer;color:var(--accent)}#use ul{margin:6px 0 10px;padding-left:22px}#use li{margin:7px 0;max-width:78ch}.warn{background:var(--warn);border-radius:8px;padding:9px 12px;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<p class="dim" id="subtitle"></p>
+<div class="seg" id="views" role="group" aria-label="View"></div>
+<div class="result" id="takeaway" role="status"></div>
+
+<section id="uses" class="txt">
+<h2>What to use budget models for</h2><ul id="use-list"></ul>
+<h3>Use with care</h3><ul id="care-list"></ul>
+<p class="dim">These uses are a reading of benchmark scores, not tests on real work. Try each on a few real tasks first.</p>
+</section>
+
+<section id="roles" class="txt">
+<h2>Best min-max model by role</h2>
+<p class="dim">Cost and time are per benchmark task. Scores do not compare across roles, or between budget picks and the other picks.</p>
+<div class="box"><table id="role-table"></table></div><ul id="role-notes"></ul>
+<h2>Large documents, research and code context</h2>
+<div class="box"><table id="doc-table"></table></div>
+<p class="dim">Input cost excludes output tokens and cache discounts.</p>
+<h3>How to run it</h3><ol id="doc-steps"></ol>
+<h3>Limits</h3><ul id="limits"></ul>
+<details><summary>How role scores work</summary><p id="role-method"></p></details>
+</section>
+
+<div id="tables">
+<h2>Qualify on both Artificial Analysis and Vals</h2>
+<p class="dim">The Artificial Analysis setting may differ from the Vals run, because the Vals table does not list effort.</p>
+<div class="box"><table id="both"></table></div>
+<h2>Full table by benchmark</h2>
+<div class="seg" id="benchmarks" role="group" aria-label="Benchmark"></div>
+<p class="dim" style="margin-top:12px" id="bench-note"></p><p id="gate"></p>
+<div class="box"><table id="main"></table></div>
+<p class="dim" id="count" style="margin-top:8px"></p>
+<div class="seg"><button id="more"></button></div>
+<div class="warn" id="warnings"></div>
+</div>
+</main>
+<script type="application/json" id="data">__CANVAS_DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent), N = D.notes;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+const usd = c => '$' + (c < .1 ? c.toFixed(4) : c.toFixed(2));
+const items = list => list.map(x => `<li>${esc(x)}</li>`).join('');
+const pairs = list => list.map(x => `<li><b>${esc(x.label)}:</b> ${esc(x.text)}</li>`).join('');
+const heads = list => '<thead><tr>' + list.map(([l, left]) => `<th class="p${left ? ' m' : ''}">${l}</th>`).join('') + '</tr></thead>';
+const VIEWS = [['frontier', 'Frontier'], ['budget', 'Budget'], ['roles', 'By role']];
+let view = VIEWS.map(v => v[0]).find(v => location.hash === '#' + v) || 'frontier';
+let bench = D.benchmarks[0].id, sortKey = 'rank', dir = 1, all = false;
+
+function segment(id, list, current, pick) {
+  $(id).innerHTML = list.map(([v, l]) => `<button data-v="${esc(v)}" aria-pressed="${v === current}">${esc(l)}</button>`).join('');
+  $(id).onclick = event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    pick(button.dataset.v); sortKey = 'rank'; dir = 1; all = false; draw();
+    $(id).querySelector(`[data-v="${button.dataset.v}"]`).focus();
+  };
+}
+
+function fixed() {
+  document.title = N.title; $('title').textContent = N.title;
+  $('subtitle').textContent = `Data captured ${D.captured}. Score gives quality, speed and cost one third each, within the models that qualify, unless a role lists its own weights. Do not compare scores between tables.`;
+  $('use-list').innerHTML = pairs(N.budget_uses); $('care-list').innerHTML = pairs(N.budget_care);
+  $('role-notes').innerHTML = items(N.role_notes); $('doc-steps').innerHTML = items(N.document_steps);
+  $('limits').innerHTML = items(N.limits); $('role-method').textContent = D.role_method; $('warnings').textContent = N.warnings.join(' ');
+  const pick = (p, strong) => p ? `${strong ? `<b>${esc(p.model)}</b>` : esc(p.model)}<small>${usd(p.cost)} · ${p.minutes.toFixed(1)} min · score ${p.score.toFixed(1)}</small>` : 'None';
+  $('role-table').innerHTML = heads([['Role', 1], ['Best pick', 1], ['Best from another maker', 1], ['Budget pick', 1]]) + '<tbody>' + D.roles.map(r =>
+    `<tr><td class="m"><b>${esc(r.label)}</b><small>${esc(r.judged_on)}</small></td><td class="m">${pick(r.best, 1)}</td><td class="m">${pick(r.other_maker)}</td><td class="m">${pick(r.budget)}</td></tr>`).join('') + '</tbody>';
+  $('doc-table').innerHTML = heads([['Work', 1], ['Pick', 1], ['Why', 1], ['Input per 10M tokens']]) + '<tbody>' + N.documents.map(r =>
+    `<tr><td class="m">${esc(r.work)}</td><td class="m"><b>${esc(r.pick)}</b></td><td class="m">${esc(r.why)}</td><td>${esc(r.input_cost)}</td></tr>`).join('') + '</tbody>';
+}
+
+function draw() {
+  segment('views', VIEWS, view, v => { view = v; history.replaceState(0, '', '#' + v); });
+  $('takeaway').innerHTML = `<strong>${esc(N.takeaways[view].headline)}</strong><p>${esc(N.takeaways[view].text)}</p>`;
+  $('roles').hidden = view !== 'roles'; $('tables').hidden = view === 'roles'; $('uses').hidden = view !== 'budget';
+  if (view === 'roles') return;
+  segment('benchmarks', D.benchmarks.map(b => [b.id, b.label]), bench, v => bench = v);
+  $('both').innerHTML = heads([['Model', 1], ['AA rank'], ['AA quality'], ['AA cost'], ['Vals rank'], ['Vals accuracy'], ['Vals cost']]) + '<tbody>' + (D.both[view].map((r, i) =>
+    `<tr class="${i ? '' : 'top'}"><td class="m">${esc(r.model)}<small>Best AA setting: ${esc(r.setting || 'default')}</small></td><td class="b">${r.aa_rank}</td><td>${r.aa_quality.toFixed(1)}</td><td>${usd(r.aa_cost)}</td><td class="b">${r.vals_rank}</td><td>${r.vals_quality.toFixed(1)}%</td><td>${usd(r.vals_cost)}</td></tr>`).join('') || '<tr><td class="m" colspan="7">No model qualifies on both.</td></tr>') + '</tbody>';
+  const b = D.benchmarks.find(x => x.id === bench), t = b.tiers[view];
+  $('bench-note').textContent = N.benchmarks[bench];
+  $('gate').textContent = t ? 'To qualify: ' + t.gate : 'No model qualifies.';
+  const rows = t ? [...t.rows].sort((p, q) => (p[sortKey] > q[sortKey] ? 1 : p[sortKey] < q[sortKey] ? -1 : 0) * dir) : [];
+  const samples = rows.some(r => r.samples);
+  const cols = [['rank', 'Rank'], ['model', 'Model'], ['score', 'Score'], ['quality', 'Quality'], ['cost', b.cost_unit], ['speed', b.speed_unit], ...(samples ? [['samples', 'Samples']] : [])];
+  $('main').innerHTML = '<thead><tr>' + cols.map(([c, l]) => `<th class="${c === 'model' ? 'm' : ''}"${c === sortKey ? ` aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}><button data-k="${c}">${esc(l)}${c === sortKey ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('') + '</tr></thead><tbody>' +
+    (all ? rows : rows.slice(0, 10)).map(r => `<tr class="${r.rank === 1 ? 'top' : ''}"><td>${r.rank}</td><td class="m">${esc(r.model)}${r.route ? `<small>${esc(r.route)}</small>` : ''}</td><td class="b">${r.score.toFixed(1)}</td><td>${r.quality.toFixed(1)}${b.percent ? '%' : ''}</td><td>${usd(r.cost)}</td><td>${r.speed.toFixed(r.speed < 10 ? 1 : 0)}</td>${samples ? `<td>${r.samples ?? '–'}</td>` : ''}</tr>`).join('') + '</tbody>';
+  $('main').querySelector('thead').onclick = event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const c = button.dataset.k;
+    if (c === sortKey) dir = -dir;
+    else { sortKey = c; dir = ['score', 'quality', 'samples'].includes(c) || (c === 'speed' && b.higher_speed_better) ? -1 : 1; }
+    draw(); $('main').querySelector(`[data-k="${c}"]`).focus();
+  };
+  $('count').textContent = `Showing ${all ? rows.length : Math.min(10, rows.length)} of ${rows.length} models.` + (t && t.total > rows.length ? ` Best provider route only; ranks count all ${t.total} qualifying routes.` : '');
+  $('more').hidden = rows.length <= 10; $('more').textContent = all ? 'Show top 10' : 'Show all ' + rows.length;
+  $('more').onclick = () => { all = !all; draw(); };
+}
+fixed(); draw();
+</script>
+</body>
+</html>
