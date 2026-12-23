@@ -1,0 +1,2 @@
+# Keep captured files byte-exact so their recorded checksums hold.
+results/** -text
