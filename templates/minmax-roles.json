@@ -6,6 +6,9 @@
     {"label": "Planning", "judged_on": "Intelligence Index and AA-Briefcase", "tests": ["intelligenceIndex", "scores.aa-briefcase"], "weights": {"quality": 1, "speed": 1, "cost": 1}},
     {"label": "Code reviewer", "judged_on": "FrontierCode 2.0 and avoiding made-up answers", "tests": ["scores.frontiercode-2-0", "scores.omniscience-non-hallucination"], "weights": {"quality": 1, "speed": 1, "cost": 1}},
     {"label": "Heavy-duty coding", "judged_on": "FrontierCode 2.0 and Terminal-Bench 4.1", "tests": ["scores.frontiercode-2-0", "scores.terminalbench-4-1"], "weights": {"quality": 1, "speed": 1, "cost": 1}},
-    {"label": "DevOps", "judged_on": "Terminal-Bench 4.1 and AutomationBench", "tests": ["scores.terminalbench-4-1", "scores.automationbench-aa"], "weights": {"quality": 1, "speed": 1, "cost": 1}}
+    {"label": "DevOps", "judged_on": "Terminal-Bench 4.1 and AutomationBench", "tests": ["scores.terminalbench-4-1", "scores.automationbench-aa"], "weights": {"quality": 1, "speed": 1, "cost": 1}},
+    {"label": "QA on the real product", "judged_on": "AutomationBench and avoiding made-up answers", "tests": ["scores.automationbench-aa", "scores.omniscience-non-hallucination"], "weights": {"quality": 1, "speed": 1, "cost": 1}},
+    {"label": "Unit test writer", "judged_on": "FrontierCode 2.0 and Terminal-Bench 4.1", "tests": ["scores.frontiercode-2-0", "scores.terminalbench-4-1"], "weights": {"quality": 1, "speed": 1, "cost": 1}},
+    {"label": "Unit tester", "judged_on": "Terminal-Bench 4.1 and avoiding made-up answers", "tests": ["scores.terminalbench-4-1", "scores.omniscience-non-hallucination"], "weights": {"quality": 1, "speed": 1, "cost": 1}}
   ]
 }
